@@ -71,11 +71,14 @@ alter table public.products enable row level security;
 -- Remove broad defaults before granting only the required access.
 revoke all on public.stores,public.profiles,public.store_members,public.categories,public.products from anon,authenticated;
 grant select on public.stores,public.categories,public.products to anon,authenticated;
-grant select,insert,update,delete on public.profiles,public.store_members to authenticated;
+grant select,insert,delete on public.profiles,public.store_members to authenticated;
+grant update (display_name) on public.profiles to authenticated;
 grant insert,update,delete on public.stores,public.categories,public.products to authenticated;
 
 create policy "Public can read active stores" on public.stores
 for select to anon,authenticated using (is_active);
+create policy "Owners can read their stores" on public.stores
+for select to authenticated using (owner_user_id=(select auth.uid()));
 
 create policy "Owners can create their stores" on public.stores
 for insert to authenticated with check (owner_user_id=(select auth.uid()));
@@ -87,7 +90,7 @@ with check (owner_user_id=(select auth.uid()));
 create policy "Users read own profile" on public.profiles
 for select to authenticated using (id=(select auth.uid()));
 create policy "Users create own profile" on public.profiles
-for insert to authenticated with check (id=(select auth.uid()));
+for insert to authenticated with check (id=(select auth.uid()) and platform_role='user');
 create policy "Users update own display profile" on public.profiles
 for update to authenticated using (id=(select auth.uid())) with check (id=(select auth.uid()));
 
@@ -112,11 +115,11 @@ for select to anon,authenticated using (is_active and exists(
 ));
 create policy "Store owners manage categories" on public.categories
 for insert to authenticated with check (exists(
-  select 1 from public.store_members m where m.store_id=store_id and m.user_id=(select auth.uid()) and m.role in ('owner','editor')
+  select 1 from public.store_members m where m.store_id=categories.store_id and m.user_id=(select auth.uid()) and m.role in ('owner','editor')
 ));
 create policy "Store owners update categories" on public.categories
 for update to authenticated using (exists(
-  select 1 from public.store_members m where m.store_id=store_id and m.user_id=(select auth.uid()) and m.role in ('owner','editor')
+  select 1 from public.store_members m where m.store_id=products.store_id and m.user_id=(select auth.uid()) and m.role in ('owner','editor')
 )) with check (exists(
   select 1 from public.store_members m where m.store_id=store_id and m.user_id=(select auth.uid()) and m.role in ('owner','editor')
 ));
@@ -129,6 +132,8 @@ create policy "Anyone reads active products" on public.products
 for select to anon,authenticated using (is_active and exists(
   select 1 from public.stores s where s.id=store_id and s.is_active
 ));
+create policy "Store members read all products" on public.products
+for select to authenticated using (exists(select 1 from public.store_members m where m.store_id=products.store_id and m.user_id=(select auth.uid()) and m.role in ('owner','editor')));
 create policy "Store owners insert products" on public.products
 for insert to authenticated with check (exists(
   select 1 from public.store_members m where m.store_id=store_id and m.user_id=(select auth.uid()) and m.role in ('owner','editor')
