@@ -119,13 +119,13 @@ for insert to authenticated with check (exists(
 ));
 create policy "Store owners update categories" on public.categories
 for update to authenticated using (exists(
-  select 1 from public.store_members m where m.store_id=products.store_id and m.user_id=(select auth.uid()) and m.role in ('owner','editor')
+  select 1 from public.store_members m where m.store_id=categories.store_id and m.user_id=(select auth.uid()) and m.role in ('owner','editor')
 )) with check (exists(
-  select 1 from public.store_members m where m.store_id=store_id and m.user_id=(select auth.uid()) and m.role in ('owner','editor')
+  select 1 from public.store_members m where m.store_id=categories.store_id and m.user_id=(select auth.uid()) and m.role in ('owner','editor')
 ));
 create policy "Store owners delete categories" on public.categories
 for delete to authenticated using (exists(
-  select 1 from public.store_members m where m.store_id=store_id and m.user_id=(select auth.uid()) and m.role='owner'
+  select 1 from public.store_members m where m.store_id=categories.store_id and m.user_id=(select auth.uid()) and m.role='owner'
 ));
 
 create policy "Anyone reads active products" on public.products
@@ -136,17 +136,17 @@ create policy "Store members read all products" on public.products
 for select to authenticated using (exists(select 1 from public.store_members m where m.store_id=products.store_id and m.user_id=(select auth.uid()) and m.role in ('owner','editor')));
 create policy "Store owners insert products" on public.products
 for insert to authenticated with check (exists(
-  select 1 from public.store_members m where m.store_id=store_id and m.user_id=(select auth.uid()) and m.role in ('owner','editor')
+  select 1 from public.store_members m where m.store_id=products.store_id and m.user_id=(select auth.uid()) and m.role in ('owner','editor')
 ));
 create policy "Store owners update products" on public.products
 for update to authenticated using (exists(
-  select 1 from public.store_members m where m.store_id=store_id and m.user_id=(select auth.uid()) and m.role in ('owner','editor')
+  select 1 from public.store_members m where m.store_id=products.store_id and m.user_id=(select auth.uid()) and m.role in ('owner','editor')
 )) with check (exists(
-  select 1 from public.store_members m where m.store_id=store_id and m.user_id=(select auth.uid()) and m.role in ('owner','editor')
+  select 1 from public.store_members m where m.store_id=products.store_id and m.user_id=(select auth.uid()) and m.role in ('owner','editor')
 ));
 create policy "Store owners delete products" on public.products
 for delete to authenticated using (exists(
-  select 1 from public.store_members m where m.store_id=store_id and m.user_id=(select auth.uid()) and m.role='owner'
+  select 1 from public.store_members m where m.store_id=products.store_id and m.user_id=(select auth.uid()) and m.role='owner'
 ));
 
 -- The first store membership is inserted after its store row is created.
